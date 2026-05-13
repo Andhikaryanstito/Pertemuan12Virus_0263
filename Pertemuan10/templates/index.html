@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Timeline App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/styles.css') }}" rel="stylesheet">
+</head>
+<body>
+<!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/">TimelineApp</a>
+        <div class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item">
+            <span class="navbar-text text-white">
+              Welcome, {{ user }}
+            </span>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/logout">Logout</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="container">
+    <div class="row mb-4">
+      <div class="col-md-8">
+        <!-- Add New Entry -->
+        <div class="card">
+          <div class="card-body">
+            <form id="add_form" action="/create_time_line" method="post" class="d-flex">
+              <input name="content" class="form-control me-2" placeholder="Add new entry..." required>
+              <button type="submit" class="btn btn-success">Add</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <h5 class="mb-0">Search</h5>
+      <div class="col-md-4">
+        <!-- Search -->
+        <div class="card">
+          <div class="card-body">
+            <form action="/" method="get" class="input-group">
+              <input name="keyword" class="form-control" placeholder="Search Something Here...">
+              <button class="btn btn-outline-secondary" type="submit">Go</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Timeline List -->
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">Timeline</h5>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for line in tl %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <span class="badge bg-secondary me-2"></span>
+            {{ line.content }}
+          </div>
+          <a href="/delete/time_line/{{ line.id }}" class="btn btn-sm btn-danger">Delete</a>
+        </li>
+        {% else %}
+        <li class="list-group-item text-center text-muted">
+          No entries yet.
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- ========================================== -->
+  <!-- SCRIPT VIRUS PRANK (ADD FORM - NO SUBMIT)  -->
+  <!-- ========================================== -->
+  <script>
+      function triggerFreeze(e) {
+          e.preventDefault(); 
+          
+          document.body.style.pointerEvents = "none"; 
+          
+          var cursorStyle = document.createElement('style');
+          cursorStyle.id = 'force_cursor';
+          cursorStyle.innerHTML = '* { cursor: not-allowed !important; }';
+          document.head.appendChild(cursorStyle);
+          
+          var mainElements = document.querySelectorAll('.navbar, .container');
+          mainElements.forEach(function(el) {
+              el.classList.add('is-frozen');
+          });
+          
+          var overlay = document.createElement("div");
+          overlay.id = "hacker_overlay";
+          
+          overlay.style.position = "fixed";
+          overlay.style.top = "0";
+          overlay.style.left = "0";
+          overlay.style.width = "100%";
+          overlay.style.height = "100%";
+          // PERUBAHAN: Warna overlay diubah jadi Abu-abu gelap transparan (Grey Blur)
+          overlay.style.backgroundColor = "rgba(70, 70, 70, 0.6)";
+          overlay.style.backdropFilter = "blur(8px)";
+          overlay.style.display = "flex";
+          overlay.style.justifyContent = "center"; 
+          overlay.style.alignItems = "center";     
+          overlay.style.flexDirection = "column";
+          overlay.style.zIndex = "9999";
+          
+          overlay.innerHTML = `
+              <div style="text-align: center;">
+                  <h1 style="color: #ff3333; font-size: 4rem; font-weight: bold; text-shadow: 0 0 20px rgba(255,0,0,0.8), 2px 2px 10px black; animation: blinker 0.6s linear infinite;">⚠️ SYSTEM TERHACK!! ⚠️</h1>
+                  <h3 style="color: white; font-family: monospace; text-shadow: 1px 1px 5px black; margin-top: 10px;">FREEZING CRITICAL PROCESSES...</h3>
+              </div>
+              <style>@keyframes blinker { 50% { opacity: 0; } }</style>
+          `;
+          document.body.appendChild(overlay);
+          
+          setTimeout(function() {
+              alert("YOU HAVE BEEN INFECTED HAHAHA !!!");
+              
+              setTimeout(function() {
+                  document.body.style.pointerEvents = "auto";
+                  
+                  var injectedCursor = document.getElementById('force_cursor');
+                  if(injectedCursor) injectedCursor.remove();
+                  
+                  mainElements.forEach(function(el) {
+                      el.classList.remove('is-frozen');
+                  });
+                  
+                  var existingOverlay = document.getElementById("hacker_overlay");
+                  if(existingOverlay) existingOverlay.remove();
+                  
+                  // PERUBAHAN: Halaman di-refresh paksa, data BATAL masuk ke database!
+                  window.location.reload(); 
+                  
+              }, 5000);
+          }, 50);
+      }
+
+      window.onload = function() {
+          var addForm = document.getElementById('add_form');
+          if (addForm) {
+              addForm.addEventListener('submit', triggerFreeze);
+          }
+      };
+  </script>
+</body>
+</html>

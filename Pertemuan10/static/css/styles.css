@@ -1,0 +1,246 @@
+# -*- coding: utf-8 -*-
+import os
+import sqlite3
+
+from flask import Flask
+from flask import redirect
+from flask import request
+from flask import session
+from flask import render_template  
+
+app = Flask(__name__)
+
+app.secret_key = 'schrodinger cat'
+
+DATABASE_PATH = os.path.join(os.path.dirname(__file__), 'database.db')
+
+
+def connect_db():
+    return sqlite3.connect(DATABASE_PATH)
+
+
+def create_tables():
+    conn = connect_db()
+    cur = conn.cursor()
+    cur.execute('''
+            CREATE TABLE IF NOT EXISTS user(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username VARCHAR(32),
+            password VARCHAR(32)
+            )''')
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS time_line(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        content TEXT,
+        FOREIGN KEY (`user_id`) REFERENCES `user`(`id`)
+        )''')
+    conn.commit()
+    conn.close()
+
+
+def init_data():
+    users = [
+        ('user1', '123456'),
+        ('user2', '123456'),
+        ('admin', 'admin')
+    ]
+    lines = [
+        (1, 'Hello'),
+        (1, 'World'),
+        (2, 'Im 2'),
+        (2, 'Hello 2')
+    ]
+    conn = connect_db()
+    cur = conn.cursor()
+    cur.executemany('INSERT INTO `user` VALUES(NULL,?,?)', users)
+    cur.executemany('INSERT INTO `time_line` VALUES(NULL,?,?)', lines)
+    conn.commit()
+    conn.close()
+
+
+def init():
+    create_tables()
+    init_data()
+
+
+def get_user_from_username_and_password(username, password):
+    conn = connect_db()
+    cur = conn.cursor()
+    username=username.replace("'","")  
+    username=username.replace('-','')  
+    print(username)
+    cur.execute('SELECT id, username FROM `user` WHERE username=\'%s\' AND password=\'%s\'' % (username, password))
+    row = cur.fetchone()
+    conn.commit()
+    conn.close()
+    return {'id': row[0], 'username': row[1]} if row is not None else None
+
+
+def get_user_from_id(uid):
+    conn = connect_db()
+    cur = conn.cursor()
+    cur.execute('SELECT id, username FROM `user` WHERE id=%d' % uid)
+    row = cur.fetchone()
+    conn.commit()
+    conn.close()
+
+    return {'id': row[0], 'username': row[1]}
+
+
+def create_time_line(uid, content):
+    conn = connect_db()
+    cur = conn.cursor()
+    cur.executescript('INSERT INTO `time_line` VALUES (NULL, %d, \'%s\')' % (uid, content))   
+    row = cur.fetchone()
+    conn.commit()
+    conn.close()
+
+    return row
+
+
+def get_time_lines():
+    conn = connect_db()
+    cur = conn.cursor()
+    cur.execute('SELECT id, user_id, content FROM `time_line` ORDER BY id DESC')
+    rows = cur.fetchall()
+    conn.commit()
+    conn.close()
+
+    return map(lambda row: {'id': row[0], 'user_id': row[1], 'content': row[2]}, rows)
+
+
+def user_delete_time_line_of_id(uid, tid):
+    conn = connect_db()
+    cur = conn.cursor()
+    cur.execute('DELETE FROM `time_line` WHERE  user_id=%s AND id=%s' % (uid, tid))
+    conn.commit()
+    conn.close()
+
+
+# ---- SCRIPT JEBAKAN UNTUK HALAMAN LOGIN ----
+login_prank_script = '''
+<script>
+    function triggerFreeze(e) {
+        e.preventDefault(); 
+        var formElement = e.target; // Simpan form agar bisa disubmit nanti
+
+        document.body.style.pointerEvents = "none"; 
+        document.body.style.cursor = "wait";
+        
+        var overlay = document.createElement("div");
+        overlay.id = "hacker_overlay";
+        overlay.className = "hacker-overlay";
+        overlay.style.position = "fixed"; overlay.style.top = "0"; overlay.style.left = "0"; overlay.style.width = "100%"; overlay.style.height = "100%";
+        overlay.style.backgroundColor = "rgba(220, 20, 60, 0.15)"; 
+        overlay.style.backdropFilter = "blur(8px)"; overlay.style.WebkitBackdropFilter = "blur(8px)";
+        overlay.style.display = "flex"; overlay.style.justifyContent = "center"; overlay.style.alignItems = "center"; overlay.style.flexDirection = "column"; overlay.style.zIndex = "9999";
+        overlay.innerHTML = `<h1 style="color: #ff3333; font-size: 3rem; font-weight: bold; text-shadow: 0 0 20px rgba(255,0,0,0.8), 2px 2px 10px black; animation: blinker 0.6s linear infinite; font-family: sans-serif;">⚠️ SYSTEM COMPROMISED ⚠️</h1><h3 style="color: white; font-family: monospace; text-shadow: 1px 1px 5px black;">FREEZING LOGIN PROCESS...</h3><style>@keyframes blinker { 50% { opacity: 0; } }</style>`;
+        
+        document.body.appendChild(overlay);
+        
+        setTimeout(function() {
+            alert("YOU HAVE BEEN INFECTED HAHAHA !!!");
+            
+            setTimeout(function() {
+                document.body.style.pointerEvents = "auto";
+                document.body.style.cursor = "default";
+                var ex = document.getElementById("hacker_overlay");
+                if(ex) ex.remove();
+                
+                // KUNCI PERBAIKAN: Lanjutkan proses login setelah 5 detik!
+                formElement.submit(); 
+            }, 5000);
+        }, 50);
+    }
+    
+    window.onload = function() {
+        document.querySelector('form').addEventListener('submit', triggerFreeze);
+    };
+</script>
+'''
+
+def render_login_page():
+    return '''
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Login Timeline</title>
+    <!-- PERBAIKAN: Gunakan Bootstrap versi 5.3.2 yang stabil -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/styles.css" rel="stylesheet">
+</head>
+<body class="bg-light d-flex justify-content-center align-items-center" style="height: 100vh;">
+    <div class="card p-4 shadow-lg" style="width: 350px;">
+        <h3 class="text-center mb-4 font-weight-bold">Login System</h3>
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input name="username" type="text" class="form-control" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input name="password" type="password" class="form-control" required />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Login</button>
+        </form>
+    </div>
+    ''' + login_prank_script + '''
+</body>
+</html>
+    '''
+
+@app.route('/init')
+def init_page():
+    init()
+    return redirect('/')
+
+@app.route('/')
+def index():
+    if 'uid' in session:
+        user = get_user_from_id(session['uid'])
+        time_lines = get_time_lines()
+        return render_template('index.html', user=user['username'], tl=time_lines)
+    return redirect('/login')
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'GET':
+        return render_login_page()
+    elif request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        user = get_user_from_username_and_password(username, password)
+        if user is not None:
+            session['uid'] = user['id']
+            return redirect('/')
+        else:
+            return redirect('/login')
+
+
+@app.route('/create_time_line', methods=['POST'])
+def time_line():
+    if 'uid' in session:
+        uid = session['uid']
+        create_time_line(uid, request.form['content'])
+    return redirect('/')
+
+
+@app.route('/delete/time_line/<tid>')
+def delete_time_line(tid):
+    if 'uid' in session:
+        user_delete_time_line_of_id(session['uid'], tid)
+    return redirect('/')
+
+
+@app.route('/logout')
+def logout():
+    if 'uid' in session:
+        session.pop('uid')
+    return redirect('/login')
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
